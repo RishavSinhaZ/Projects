@@ -1,0 +1,68 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ShareIt-Lite — Test UI</title>
+</head>
+<body>
+  <h1>ShareIt-Lite (Test UI)</h1>
+  <p>Use this page on your phone to send/receive files to this device.</p>
+
+  <!-- QR Code Section -->
+  <h2>Scan this QR on your phone</h2>
+  <img id="qrImage" src="/static/qr.png" alt="QR code not generated yet" style="width:200px;height:200px;" />
+
+  <h2>Send file to this device</h2>
+  <form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" id="fileInput" name="file" />
+    <button type="submit">Upload</button>
+  </form>
+  <div id="status"></div>
+
+  <h2>Files on server</h2>
+  <ul id="files"></ul>
+
+  <script>
+    async function refreshFiles() {
+      const res = await fetch('/files');
+      const data = await res.json();
+      const list = document.getElementById('files');
+      list.innerHTML = '';
+      data.files.forEach(f => {
+        const li = document.createElement('li');
+        const a = document.createElement('a');
+        a.href = '/download/' + encodeURIComponent(f);
+        a.textContent = f;
+        li.appendChild(a);
+        list.appendChild(li);
+      });
+    }
+
+    document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('fileInput');
+      if (input.files.length === 0) return;
+      const file = input.files[0];
+      const fd = new FormData();
+      fd.append('file', file);
+      const status = document.getElementById('status');
+      status.textContent = 'Uploading...';
+      try {
+        const res = await fetch('/upload', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (data.success) {
+          status.textContent = 'Uploaded: ' + data.filename;
+          refreshFiles();
+        } else {
+          status.textContent = 'Error: ' + (data.error || 'Unknown');
+        }
+      } catch (err) {
+        status.textContent = 'Upload failed: ' + err;
+      }
+    });
+
+    refreshFiles();
+  </script>
+</body>
+</html>
